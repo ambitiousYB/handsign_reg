@@ -48,6 +48,25 @@ def cosine_lr(step: int, total: int, warmup: int, base: float) -> float:
     return base * 0.5 * (1.0 + math.cos(math.pi * min(p, 1.0)))
 
 
+def load_manifest(path: str, min_per_class: int, top_k_classes: int) -> pd.DataFrame:
+    """Đọc manifest và lọc nhãn. Dùng chung với eval_val.py: phép chia và bộ nhãn
+    chỉ dựng lại đúng được nếu bước lọc này giống hệt lúc huấn luyện."""
+    df = pd.read_csv(path)
+    df["signer_id"] = df.get("signer_id", "").fillna("").astype(str)
+    df["group_id"] = df["group_id"].astype(str)
+
+    vc = df["label"].value_counts()
+    keep = vc[vc >= min_per_class].index
+    if top_k_classes > 0:
+        keep = vc.loc[keep].nlargest(top_k_classes).index
+        print(f"[i] Giữ {len(keep)} nhãn nhiều mẫu nhất")
+    dropped = sorted(set(vc.index) - set(keep))
+    df = df[df["label"].isin(keep)].reset_index(drop=True)
+    if dropped:
+        print(f"[i] Bỏ {len(dropped)} nhãn có dưới {min_per_class} mẫu")
+    return df
+
+
 @torch.no_grad()
 def evaluate(model, loader, device, n_classes: int):
     model.eval()
@@ -112,20 +131,7 @@ def main():
         print(f"    {torch.cuda.get_device_name(0)}")
 
     # ---------------- dữ liệu ----------------
-    df = pd.read_csv(args.manifest)
-    df["signer_id"] = df.get("signer_id", "").fillna("").astype(str)
-    df["group_id"] = df["group_id"].astype(str)
-
-    vc = df["label"].value_counts()
-    keep = vc[vc >= args.min_per_class].index
-    if args.top_k_classes > 0:
-        keep = vc.loc[keep].nlargest(args.top_k_classes).index
-        print(f"[i] Giữ {len(keep)} nhãn nhiều mẫu nhất")
-    dropped = sorted(set(vc.index) - set(keep))
-    df = df[df["label"].isin(keep)].reset_index(drop=True)
-    if dropped:
-        print(f"[i] Bỏ {len(dropped)} nhãn có dưới {args.min_per_class} mẫu")
-
+    df = load_manifest(args.manifest, args.min_per_class, args.top_k_classes)
     splits = make_splits(df, mode=args.split_mode, seed=cfg.seed)
     key = {"random": "stem", "group": "group_id",
            "signer": "signer_id", "provided": "group_id"}[args.split_mode]

@@ -57,7 +57,7 @@ def top_confusions(y, pred, idx_to_label, out: Path, k: int = 20):
     return df
 
 
-def confidence_curve(y, pred, prob, out: Path):
+def confidence_curve(y, pred, prob, out: Path, name: str = "confidence_curve.csv"):
     """Độ chính xác và độ phủ theo ngưỡng tin cậy.
 
     Bảng này dùng để CHỌN `conf_threshold` cho streaming một cách có cơ sở, thay
@@ -75,7 +75,7 @@ def confidence_curve(y, pred, prob, out: Path):
                          do_chinh_xac=float((y[m] == pred[m]).mean()),
                          so_mau=int(m.sum())))
     df = pd.DataFrame(rows)
-    df.to_csv(out / "confidence_curve.csv", index=False)
+    df.to_csv(out / name, index=False)
     return df
 
 
