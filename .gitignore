@@ -6,7 +6,6 @@ __pycache__/
 
 # Dữ liệu và kết quả huấn luyện — nặng, để trên Kaggle
 landmarks/
-runs/
 data/
 clips/
 *.npz
@@ -14,6 +13,11 @@ clips/
 *.pt
 *.onnx
 *.mp4
+
+# Ngoại lệ: mô hình đã huấn luyện được đưa lên repo.
+# runs/*/last.pt (kèm trạng thái optimizer, chỉ để --resume) vẫn bị bỏ qua.
+!runs/*/best.pt
+!models/vsl.onnx
 
 # IDE / hệ điều hành
 .vscode/
